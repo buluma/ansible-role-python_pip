@@ -1,5 +1,18 @@
 ---
 # tasks file for python_pip
+- name: Import assert.yml
+  ansible.builtin.import_tasks:
+    file: assert.yml
+  run_once: true
+  delegate_to: localhost
+
+- name: Install python pip
+  ansible.builtin.package:
+    name: "{{ python_pip_packages }}"
+    state: present
+
+# Installing pip can upgrade libpython3.x-stdlib, which ships EXTERNALLY-MANAGED
+# and would restore it, so handle the marker only after the package install.
 - name: Find EXTERNALLY-MANAGED files
   ansible.builtin.find:
     paths:
@@ -19,18 +32,7 @@
     label: "{{ item.path }}"
   when: externally_managed_files.matched > 0
   args:
-    creates: "{{ item.path }}.old"
-
-- name: Import assert.yml
-  ansible.builtin.import_tasks:
-    file: assert.yml
-  run_once: true
-  delegate_to: localhost
-
-- name: Install python pip
-  ansible.builtin.package:
-    name: "{{ python_pip_packages }}"
-    state: present
+    removes: "{{ item.path }}"
 
 - name: Configure pip proxy
   community.general.ini_file:
